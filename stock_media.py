@@ -95,7 +95,8 @@ CORE_SUBJECT_PRIORITY = {
     "spider", "spiders", "butterfly", "butterflies", "owl", "owls", "woodpecker",
     "hummingbird", "chameleon", "jellyfish", "whale", "whales", "lion", "lions",
     "cheetah", "cheetahs", "crow", "crows", "raven", "octopus", "squid", "shark",
-    "bear", "geyser", "volcano", "glacier", "lightning", "tornado", "flytrap"
+    "bear", "geyser", "volcano", "glacier", "lightning", "tornado", "flytrap",
+    "falcon", "falcons", "shrimp", "shrimps", "archerfish"
 }
 
 def reset_used_media():
