@@ -15,7 +15,8 @@ shorts = [
     ("viral_blue_whale_golf_cart_heart.mp4", "whale"),
     ("viral_barn_owl_acoustic_stealth.mp4", "owl"),
     ("viral_chameleon_photonic_crystals.mp4", "chameleon"),
-    ("viral_hummingbird_vortex_flight.mp4", "hummingbird")
+    ("viral_hummingbird_vortex_flight.mp4", "hummingbird"),
+    ("viral_archerfish_sniper_upgrade.mp4", "archerfish")
 ]
 
 for vid_name, tag in shorts:

@@ -8,13 +8,11 @@ from pathlib import Path
 import imageio_ffmpeg
 import edge_tts
 import asyncio
-from sfx_generator import generate_sub_impact, generate_whoosh
 
 ffmpeg_exe = imageio_ffmpeg.get_ffmpeg_exe()
 base_dir = Path(r"C:\Users\jpsh9\.gemini\antigravity\scratch\shorts_generator")
 cache_dir = base_dir / "cache"
 output_dir = base_dir / "output"
-sfx_dir = cache_dir / "sfx"
 temp_render_dir = cache_dir / "viral_render_segments"
 temp_render_dir.mkdir(parents=True, exist_ok=True)
 
@@ -140,53 +138,7 @@ with open(concat_list, "w", encoding="utf-8") as f:
 
 print(f"Rendered {len(rendered_segment_clips)} video micro-cuts.")
 
-# 4. Generate composite SFX track in Python
-sr = 44100
-total_samples = int(sr * total_duration)
-sfx_mix = np.zeros(total_samples, dtype=np.float32)
-
-# Boom at t=0.0
-boom_dur = 1.2
-t_boom = np.linspace(0, boom_dur, int(sr * boom_dur), endpoint=False)
-freq = 95.0 * np.exp(-3.5 * t_boom) + 32.0
-phase = 2.0 * np.pi * np.cumsum(freq) / sr
-sub = np.sin(phase) + 0.35 * np.sin(2.0 * phase)
-env = np.where(t_boom < 0.008, t_boom / 0.008, np.exp(-3.2 * (t_boom - 0.008)))
-boom_signal = np.tanh(sub * env * 1.5) * 0.90
-end_boom = min(total_samples, len(boom_signal))
-sfx_mix[:end_boom] += boom_signal[:end_boom]
-
-# Whoosh function
-whoosh_dur = 0.40
-t_w = np.linspace(0, whoosh_dur, int(sr * whoosh_dur), endpoint=False)
-noise = np.random.uniform(-1.0, 1.0, len(t_w))
-w_env = (np.sin(np.pi * (t_w / whoosh_dur) ** 1.2) ** 2)
-w_freq = 200.0 + 2200.0 * np.sin(np.pi * t_w / whoosh_dur)
-w_carrier = np.sin(2.0 * np.pi * np.cumsum(w_freq) / sr)
-whoosh_signal = (noise * 0.45 * w_env + w_carrier * 0.25 * w_env) * 0.65
-
-# Cut timestamps:
-cut_times = [2.3, 4.4, 6.8, 9.1, 11.4, 13.8, 16.2, 18.5, 20.8, 23.0]
-for ct in cut_times:
-    start_idx = int(ct * sr)
-    end_idx = min(total_samples, start_idx + len(whoosh_signal))
-    length = end_idx - start_idx
-    if length > 0:
-        sfx_mix[start_idx:end_idx] += whoosh_signal[:length]
-
-sfx_mix = np.clip(sfx_mix, -1.0, 1.0)
-sfx_pcm = (sfx_mix * 32767).astype(np.int16)
-sfx_wav_path = temp_render_dir / "sfx_composite.wav"
-with wave.open(str(sfx_wav_path), "wb") as wf:
-    wf.setnchannels(2)
-    wf.setsampwidth(2)
-    wf.setframerate(sr)
-    stereo = np.column_stack((sfx_pcm, sfx_pcm))
-    wf.writeframes(stereo.tobytes())
-
-print("Built composite sound design track (sub-boom + 10 transition whooshes).")
-
-# 5. Final Assembly with FFmpeg
+# 4. Final Assembly with FFmpeg (Clean Voiceover + Ambient Pad, NO sound effects)
 output_mp4 = output_dir / "viral_archerfish_sniper_upgrade.mp4"
 bg_music = base_dir / "assets" / "music" / "ambient_pad.wav"
 
@@ -194,15 +146,13 @@ cmd = [
     ffmpeg_exe, "-y",
     "-f", "concat", "-safe", "0", "-i", "concat_list.txt",
     "-i", str(audio_path.resolve()),
-    "-i", str(sfx_wav_path.resolve()),
     "-stream_loop", "-1", "-i", str(bg_music.resolve()),
     "-filter_complex",
     (
         "[0:v]subtitles=subtitles.ass[v];"
         "[1:a]volume=1.0[voice];"
-        "[2:a]volume=0.85[sfx];"
-        "[3:a]volume=0.10[bg];"
-        "[voice][sfx][bg]amix=inputs=3:duration=first:dropout_transition=1[a]"
+        "[2:a]volume=0.10[bg];"
+        "[voice][bg]amix=inputs=2:duration=first:dropout_transition=1[a]"
     ),
     "-map", "[v]",
     "-map", "[a]",
